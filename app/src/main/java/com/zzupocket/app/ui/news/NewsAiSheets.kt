@@ -125,7 +125,7 @@ internal fun NewsAiDetailSheet(
                 }
                 if (summary != null && !loading) {
                     Text(
-                        "由 ${model.ifBlank { "AI" }} 生成，可能有误；具体以官网原文为准。",
+                        "由 AI 生成，可能有误；以官网原文为准。",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -237,7 +237,7 @@ internal fun NewsAiOverviewSheet(
                 }
                 if (overview.text != null && !overview.loading) {
                     Text(
-                        "由 ${overview.model.ifBlank { "AI" }} 生成，可能有误；以官网原文为准。",
+                        "由 AI 生成，可能有误；以官网原文为准。",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
