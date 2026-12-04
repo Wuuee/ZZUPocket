@@ -65,6 +65,35 @@ enum class ThemePreset(val seedArgb: Int?) {
     GRAPHITE(0xFF546E7A.toInt()),
 }
 
+/**
+ * 底栏第三格放什么。
+ *
+ * 记录与资讯雷达都是完整功能，但不必都占底栏：默认保留记录（和 0.36.x 一致），
+ * 想看资讯的可以换成资讯雷达，或者都不要（底栏收成三格）。两者不被选中时仍然能
+ * 从「更多」进入，所以 [NONE] 不会把任何功能藏死。
+ */
+enum class DockThirdSlot {
+    FOCUS,
+    NEWS,
+    NONE,
+}
+
+/**
+ * 底栏第三格的偏好解析（纯函数，单测直接覆盖）。
+ *
+ * 旧版本只有一个布尔键 `show_focus_in_dock`：
+ * - `false` → 用户明确关掉了记录格 → 映射为 [DockThirdSlot.NONE]；
+ * - `true` 或键不存在 → 老用户的默认形态 → 映射为 [DockThirdSlot.FOCUS]。
+ *
+ * 只在新键缺失时读旧键，从不主动删除或改写它：用户装回旧版本时行为不变。
+ */
+internal fun resolveDockThirdSlot(stored: String?, legacyShowFocusInDock: Boolean?): DockThirdSlot {
+    stored?.let { raw ->
+        runCatching { DockThirdSlot.valueOf(raw) }.getOrNull()?.let { return it }
+    }
+    return if (legacyShowFocusInDock == false) DockThirdSlot.NONE else DockThirdSlot.FOCUS
+}
+
 data class UiPrefs(
     /** 是否显示周六周日（关掉就是只显示工作日 5 列，列宽更宽、字更大） */
     val showWeekend: Boolean = true,
@@ -115,8 +144,10 @@ data class UiPrefs(
      * 这类补充信息。空态、错误、数值、状态不属于描述，任何情况下都不受它影响。
      */
     val showDescriptions: Boolean = true,
-    /** dock 上是否保留「专注」这一格 */
+    /** dock 上是否保留「专注」这一格（旧键，仅为兼容老数据保留；新逻辑见 [dockThirdSlot]） */
     val showFocusInDock: Boolean = true,
+    /** 底栏第三格：记录 / 资讯雷达 / 不显示（见 [DockThirdSlot]） */
+    val dockThirdSlot: DockThirdSlot = DockThirdSlot.FOCUS,
     /**
      * 课程提醒：是否在上课前推送通知（默认关 —— 主动开启时才申请通知权限，不打扰新用户）。
      * 只弹普通通知，不响铃/不振屏之外的额外打扰；走系统闹钟做按需唤醒，无常驻服务。

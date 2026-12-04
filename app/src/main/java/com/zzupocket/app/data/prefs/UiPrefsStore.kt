@@ -15,9 +15,11 @@ import com.zzupocket.app.domain.CourseColorMode
 import com.zzupocket.app.domain.CourseTextMode
 import com.zzupocket.app.domain.DarkContrast
 import com.zzupocket.app.domain.DarkMode
+import com.zzupocket.app.domain.DockThirdSlot
 import com.zzupocket.app.domain.GridDensity
 import com.zzupocket.app.domain.ThemePreset
 import com.zzupocket.app.domain.UiPrefs
+import com.zzupocket.app.domain.resolveDockThirdSlot
 import com.zzupocket.app.core.WidgetStyleDefaults
 import com.zzupocket.app.core.WeekSource
 import com.zzupocket.app.core.WeekStartDay
@@ -67,7 +69,11 @@ class UiPrefsStore(context: Context) {
             darkTinted = p[KEY_DARK_TINTED] ?: false,
             // 老用户的 DataStore 里没有这个键 → 默认 true，不需要迁移
             showDescriptions = p[KEY_SHOW_DESCRIPTIONS] ?: true,
-            showFocusInDock = p[KEY_SHOW_FOCUS_IN_DOCK] ?: true,
+            // 三态偏好；没有新键时只读兼容旧的 show_focus_in_dock（不清旧键）
+            dockThirdSlot = resolveDockThirdSlot(
+                stored = p[KEY_DOCK_THIRD_SLOT],
+                legacyShowFocusInDock = p[KEY_SHOW_FOCUS_IN_DOCK],
+            ),
             classReminderEnabled = p[KEY_CLASS_REMINDER_ENABLED] ?: false,
             classReminderLeadMinutes = p[KEY_CLASS_REMINDER_LEAD]?.takeIf { it in 1..60 } ?: 15,
             classReminderLateMinutes = p[KEY_CLASS_REMINDER_LATE]?.takeIf { it in 0..60 } ?: 5,
@@ -171,7 +177,8 @@ class UiPrefsStore(context: Context) {
     /** 「更多 → 界面 → 显示描述」；写入后 AppNav 根部的 CompositionLocal 立刻全树重组 */
     suspend fun setShowDescriptions(v: Boolean) = store.edit { p -> p[KEY_SHOW_DESCRIPTIONS] = v }
 
-    suspend fun setShowFocusInDock(v: Boolean) = store.edit { p -> p[KEY_SHOW_FOCUS_IN_DOCK] = v }
+    /** 「更多 → 界面 → 底栏第三格」；写入后底栏立刻增/减一格 */
+    suspend fun setDockThirdSlot(v: DockThirdSlot) = store.edit { p -> p[KEY_DOCK_THIRD_SLOT] = v.name }
 
     suspend fun setClassReminderEnabled(v: Boolean) = store.edit { p -> p[KEY_CLASS_REMINDER_ENABLED] = v }
 
@@ -328,6 +335,14 @@ class UiPrefsStore(context: Context) {
         val KEY_WIDGET_FONT_TIER = stringPreferencesKey("widget_font_tier")
         val KEY_WIDGET_HEADER_STYLE = stringPreferencesKey("widget_header_style")
         val KEY_SHOW_DESCRIPTIONS = booleanPreferencesKey("show_descriptions")
+
+        /** 底栏第三格三态（DockThirdSlot.name） */
+        val KEY_DOCK_THIRD_SLOT = stringPreferencesKey("dock_third_slot")
+
+        /**
+         * 0.36.x 的旧布尔键：**只读**，用于映射到 [DockThirdSlot]。
+         * 不清除、不写回 —— 用户退回旧版本时偏好仍然有效。
+         */
         val KEY_SHOW_FOCUS_IN_DOCK = booleanPreferencesKey("show_focus_in_dock")
         val KEY_CLASS_REMINDER_ENABLED = booleanPreferencesKey("class_reminder_enabled")
         val KEY_CLASS_REMINDER_LEAD = intPreferencesKey("class_reminder_lead_minutes")
